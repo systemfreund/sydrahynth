@@ -10,3 +10,4 @@ __pycache__/
 .tools/
 build-macos.log
 .DS_Store
+dist/

@@ -1,0 +1,86 @@
+# Builds Sinowi on an Apple Silicon Mac and makes the installer DMG.
+# - Each push to the sinowi branch and each pull request: the DMG is a workflow
+#   artifact (Actions > the run > Artifacts).
+# - Each pushed tag vX.Y.Z: the DMG is also attached to the GitHub release of
+#   that tag. If that release does not exist, the workflow makes a draft release.
+name: macOS DMG
+
+on:
+  push:
+    branches: [sinowi, 'release-*']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-dmg-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dmg:
+    runs-on: macos-15   # Apple Silicon (arm64)
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the version
+        id: version
+        run: |
+          PROJECT=$(sed -n 's/^project(sinowi VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            if [ "$VERSION" != "$PROJECT" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not agree with the version in CMakeLists.txt ($PROJECT)."
+              exit 1
+            fi
+          else
+            VERSION="$PROJECT-$(git rev-parse --short HEAD)"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the dependencies
+        uses: actions/cache@v4
+        with:
+          path: external
+          key: deps-macos-arm64-${{ hashFiles('scripts/fetch-deps.sh', 'patches/**') }}
+
+      - name: Install Ninja
+        run: command -v ninja || brew install ninja
+
+      - name: Fetch the dependencies
+        run: scripts/fetch-deps.sh
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -Wno-dev
+          cmake --build build --target Sinowi_Standalone Sinowi_AU Sinowi_VST3
+
+      - name: Make the DMG
+        run: scripts/make-dmg.sh build/Sinowi_artefacts/Release "${{ steps.version.outputs.version }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sinowi-${{ steps.version.outputs.version }}-macOS-AppleSilicon
+          path: dist/*.dmg
+          if-no-files-found: error
+
+      - name: Attach the DMG to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.dmg --clobber
+          else
+            NOTES="docs/release-notes/$TAG.md"
+            if [ -f "$NOTES" ]; then
+              gh release create "$TAG" dist/*.dmg --draft --title "Sinowi $VERSION for Apple Silicon Macs" --notes-file "$NOTES"
+            else
+              gh release create "$TAG" dist/*.dmg --draft --title "Sinowi $VERSION for Apple Silicon Macs" --generate-notes
+            fi
+          fi
