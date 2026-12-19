@@ -1,0 +1,109 @@
+SINOWI @VERSION@ FOR MAC (APPLE SILICON)
+========================================
+
+Sinowi emulates the ASM Hydrasynth Desktop. It runs the firmware of the
+Hydrasynth Desktop. Sinowi is a standalone app, a VST3 plug-in and an Audio
+Unit (AU) plug-in.
+
+
+REQUIREMENTS
+------------
+- A Mac with Apple Silicon (M1 or newer). Sinowi does not run on Intel Macs.
+- The file Hydrasynth_Desktop_Firmware_2.2.0.dat. It is in the "Hydrasynth
+  Desktop Firmware Pack 2.2.0". Download the pack free of charge from the ASM
+  website (ashunsoundmachines.com). Then unzip it.
+
+NOTE: This disk image does not contain the firmware or the ASM patch banks.
+They are the property of ASM.
+
+
+INSTALL WITH THE INSTALLER
+--------------------------
+NOTE: Apple did not notarize this release. Thus macOS asks you to confirm the
+first start of the installer.
+
+1. Right-click "Install Sinowi.command".
+2. Select Open. Then select Open again.
+3. If macOS does not start the installer, open System Settings > Privacy &
+   Security. Scroll down. Click "Open Anyway". Then do step 1 and step 2 again.
+4. The installer copies the items and opens this folder:
+   ~/Library/Application Support/sinowi
+5. Put Hydrasynth_Desktop_Firmware_2.2.0.dat into that folder.
+6. Optional: put a patch bank into the same folder, for example
+   Hydrasynth_Single_Bank_SE.hydra from the firmware pack.
+7. Start Sinowi from the Applications folder in your home folder.
+8. In your DAW, scan for new plug-ins. Sinowi shows as an instrument (VST3,
+   and AU for Logic and GarageBand).
+
+NOTE: Each new Sinowi instrument loads the first patch bank into bank A. The
+first time, this takes some minutes. The status bar shows "loading patches".
+Do not close Sinowi until it is complete. After that, new instruments start
+with the bank already loaded.
+
+If you installed Sydrahynth (the old name of Sinowi) before, the installer
+removes it. The installer keeps your firmware and settings. Projects that you
+saved with Sydrahynth open with Sinowi.
+
+
+INSTALL MANUALLY
+----------------
+1. Copy the items to these folders:
+     Sinowi.app                 ->  an Applications folder
+     Plug-Ins/Sinowi.vst3       ->  ~/Library/Audio/Plug-Ins/VST3/
+     Plug-Ins/Sinowi.component  ->  ~/Library/Audio/Plug-Ins/Components/
+   NOTE: The Finder hides ~/Library. To open it, select Go > Go to Folder.
+   Then paste the path.
+2. Open Terminal.
+3. Type these commands. They remove the download block of macOS:
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Sinowi.vst3
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/Sinowi.component
+4. Right-click Sinowi.app. Select Open.
+5. Click "Firmware..." in Sinowi. Select the firmware file. You can also put
+   the firmware into ~/Library/Application Support/sinowi/ .
+
+
+TIPS
+----
+- Audio and MIDI settings of the standalone app: click "Options" at the top
+  left.
+- Latency (top right): if you hear crackles, set it to 23 ms.
+- Patches: click "Patches" to show the eight banks (A to H). Each bank has
+  128 patches. Empty slots play as Init. Click "Load bank..." to load a
+  .hydra bank into the bank on the screen.
+- Banks: the standalone app restores your banks at the next start, after a
+  usual quit. A DAW saves the banks with the project.
+- States: click "Save state..." and "Load state..." to back up or move your
+  banks and settings. A state from the standalone app loads into the plug-in.
+  A state from the plug-in loads into the standalone app.
+- SHIFT and RANDOM: hold the Shift key or the R key of the computer. The keys
+  operate only while the mouse pointer is on the panel. From a MIDI
+  controller, CC 4 holds SHIFT and CC 2 holds RANDOM. Set the controller
+  buttons to momentary (127 when pushed, 0 when released).
+- MIDI CCs: Sinowi uses the Hydrasynth MIDI chart. For example, CC 16 to 23
+  are Macros 1 to 8, and CC 74 is the Filter 1 cutoff. The filter knobs and
+  the arpeggiator switches on the panel follow the incoming CCs. For the full
+  list, refer to docs/MIDI-CC.md on the project page.
+- Screen color: right-click a screen on the panel.
+
+
+UNINSTALL
+---------
+Delete these items:
+- Sinowi.app
+- ~/Library/Audio/Plug-Ins/VST3/Sinowi.vst3
+- ~/Library/Audio/Plug-Ins/Components/Sinowi.component
+- The folder ~/Library/Application Support/sinowi
+
+
+LICENSE AND SOURCE CODE
+-----------------------
+Sinowi is free software. The license is the GNU Affero General Public License
+version 3 (refer to LICENSE.txt). Sinowi is a modified version of Sydrahynth
+by systemfreund (https://github.com/systemfreund/sydrahynth).
+
+The project page and the full source code of this version are at:
+  https://github.com/leonardolopezchavira/sinowi
+  https://github.com/leonardolopezchavira/sinowi/releases/tag/v@VERSION@
+
+Hydrasynth is a trademark of Ashun Sound Machines (ASM). Sinowi is not
+related to ASM, and ASM does not endorse it.

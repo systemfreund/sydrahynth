@@ -2,200 +2,240 @@
 
 # Sinowi
 
-Sinowi is a plugin (VST3, AU, standalone) that emulates ASM's Hydrasynth Desktop,
-for Apple Silicon Macs (and Linux). It runs ASM's own Hydrasynth Desktop firmware
-on an emulated main board. No firmware is included: you supply
-`Hydrasynth_Desktop_Firmware_2.2.0.dat` from ASM's firmware pack.
+Sinowi is a software instrument for Apple Silicon Macs. It emulates the ASM
+Hydrasynth Desktop. It runs the firmware of the Hydrasynth Desktop on an
+emulated main board. Sinowi is a standalone app, an Audio Unit (AU) plug-in
+and a VST3 plug-in.
 
-Sinowi is based on [Sydrahynth](https://github.com/systemfreund/sydrahynth), the
-Linux plugin by systemfreund, ported to Apple Silicon with further changes; see
-`CHANGES-APPLE-SILICON.md`. It keeps Sydrahynth's plugin IDs, so projects saved
-with Sydrahynth open with Sinowi.
+Sinowi is a fork of [Sydrahynth](https://github.com/systemfreund/sydrahynth),
+the Linux plug-in by systemfreund. Sydrahynth supplies the emulator. Sinowi
+adds the Apple Silicon port and the changes in the list below.
 
 ![The Sinowi standalone app on macOS](docs/sinowi-standalone.jpg)
 
+> **Note:** Sinowi does not include the firmware. You must supply the file
+> `Hydrasynth_Desktop_Firmware_2.2.0.dat` from the ASM firmware pack.
 
+## Changes in this fork
 
+The table gives a summary. For the full list, refer to
+[CHANGES-APPLE-SILICON.md](CHANGES-APPLE-SILICON.md).
 
+| Area | Change |
+|---|---|
+| Platform | Sinowi builds and runs natively on arm64 (Apple Silicon Macs and arm64 Linux). |
+| DSP | A new arm64 DSP JIT (`src/dsp_jit_arm64.cpp`) gives the same output as the interpreter. |
+| Dynarmic | Two patches correct errors in the arm64 backend of Dynarmic. |
+| macOS | The AU format replaces LV2. Sinowi keeps its settings and firmware in `~/Library/Application Support/sinowi/`. |
+| Patches | The patch browser shows all eight banks (A to H, 1024 patches). Empty slots play as Init. |
+| States | The buttons **Save state...** and **Load state...** save and load all banks and settings as one file. |
+| MIDI | MIDI CC 4 holds SHIFT. MIDI CC 2 holds RANDOM. The arpeggiator CCs use the full range 0 to 127. |
+| Panel | The panel knobs and switches follow the incoming MIDI CCs. The panel has a new look and a new icon. |
+| Release | GitHub Actions builds an installer disk image (DMG) for each release. |
+| Compatibility | Sinowi keeps the plug-in IDs of Sydrahynth. Projects that you saved with Sydrahynth open with Sinowi. |
 
-## Build
+## Requirements
 
-    scripts/fetch-deps.sh
-    cmake -S . -B build -G Ninja
-    cmake --build build
+- A Mac with Apple Silicon (M1 or newer). Sinowi does not run on Intel Macs.
+- The ASM Hydrasynth Desktop Firmware Pack 2.2.0. Download it free of charge
+  from [ashunsoundmachines.com](https://www.ashunsoundmachines.com).
 
-This builds the tools and, with JUCE fetched, the plugin as VST3, LV2 and a
-standalone app in `build/Sinowi_artefacts/<config>/`. Install by
-copying `VST3/Sinowi.vst3` to `~/.vst3/` and `LV2/Sinowi.lv2` to
-`~/.lv2/`.
+## Install Sinowi
 
-The default configuration is `RelWithDebInfo` (`-O2` with debug symbols, a
-standalone of over 200 MB). For everyday use, build `Release` (`-O3`, no
-debug symbols: 15 MB, about 7% faster, 6% less CPU at real-time pace) in a
-directory of its own:
+> **Note:** The release is not notarized by Apple. Thus macOS asks you to
+> confirm the first start of the installer.
 
-    cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release
-    cmake --build build-release
+1. Download the file `Sinowi-<version>-macOS-AppleSilicon.dmg` from the
+   [Releases](https://github.com/leonardolopezchavira/sinowi/releases) page.
+2. Open the DMG file.
+3. Right-click **Install Sinowi.command**.
+4. Select **Open**. Then select **Open** again.
+5. If macOS does not start the installer, open **System Settings > Privacy &
+   Security**. Click **Open Anyway**. Then do step 3 and step 4 again.
+6. Put `Hydrasynth_Desktop_Firmware_2.2.0.dat` into the folder that the
+   installer opens.
+7. Optional: put a `.hydra` patch bank into the same folder. Sinowi loads the
+   first bank into bank A.
+8. Start Sinowi from the Applications folder in your home folder. In your DAW,
+   scan for new plug-ins.
 
-The plugin is then in `build-release/Sinowi_artefacts/Release/`. The gain
-is modest because most of the time goes to code the JITs generate at run
-time, which the compiler flags do not affect.
+The installer puts the items into these folders:
 
-## macOS (Apple Silicon)
+| Item | Folder |
+|---|---|
+| `Sinowi.app` | `~/Applications/` |
+| `Sinowi.vst3` | `~/Library/Audio/Plug-Ins/VST3/` |
+| `Sinowi.component` (AU) | `~/Library/Audio/Plug-Ins/Components/` |
+| Firmware, banks, settings | `~/Library/Application Support/sinowi/` |
 
-The emulator also builds natively on arm64: the DSP cores then run on
-`src/dsp_jit_arm64.cpp`, an arm64 port of the x86-64 DSP JIT (bit-exact with
-the interpreter, like the original), and Dynarmic uses its arm64 backend.
-Needs the Xcode command line tools, CMake and Ninja.
+If you installed Sydrahynth before, the installer removes it. The installer
+keeps your firmware and settings.
 
-```
-scripts/fetch-deps.sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-```
+## Use Sinowi
 
-This builds `Sinowi.app` (standalone), `Sinowi.component` (AU) and
-`Sinowi.vst3` in `build/Sinowi_artefacts/Release/`. Copy the AU to
-`~/Library/Audio/Plug-Ins/Components/` and the VST3 to
-`~/Library/Audio/Plug-Ins/VST3/`. The firmware is looked for in
-`~/Library/Application Support/sinowi/` unless chosen in the plugin window.
+### Firmware
+
+Sinowi finds the firmware in one of these locations:
+
+- The file that you select with the **Firmware...** button in the plug-in window.
+- The folder `~/Library/Application Support/sinowi/` (macOS) or
+  `~/.local/share/sinowi/` (Linux).
+- The path in the environment variable `HYDRA_FIRMWARE`.
+
+### Patches
+
+- Click **Patches** in the top bar to show or hide the patch browser.
+- The browser shows the eight banks A to H. Each bank has 128 slots.
+- Click a slot to select the patch.
+- Click **Load bank...** to send a `.hydra` bank or a `.patch` file into the
+  bank on the screen.
+- You can also send a bank or a patch as SysEx, for example from a librarian.
+
+> **Note:** The firmware file does not contain the factory patches. Get the
+> banks from ASM as `.hydra` files.
+
+### States
+
+- Click **Save state...** to save the full instrument to a file. The file
+  contains all eight banks, the system settings and the CC parameters.
+- Click **Load state...** to load a state file.
+- A state file from the standalone app loads into the plug-in. A state file
+  from the plug-in loads into the standalone app.
+- The plug-in also saves the state with your DAW project. The standalone app
+  saves the state when you quit it.
+
+### Panel
+
+- Click the buttons and the pads on the panel.
+- Drag or scroll the encoders and the knobs. The volume knob sets the output
+  gain of the plug-in.
+- Click SHIFT one time to latch it. SHIFT applies to the next button.
+- Hold the Shift key of the computer to hold SHIFT. Hold the R key to hold
+  RANDOM. These keys operate only while the mouse pointer is on the panel.
+- Right-click a screen to change the screen color.
+
+### MIDI
+
+- The host parameters are the 111 MIDI CCs of the instrument and an output gain.
+- MIDI CC 4 holds SHIFT. MIDI CC 2 holds RANDOM.
+- For the full CC chart, refer to [docs/MIDI-CC.md](docs/MIDI-CC.md).
+
+### Latency
+
+The emulator runs ahead of the host by the latency that you select: 6, 12, 23
+or 46 ms. The default is 12 ms. If you hear crackles, set the latency to 23 ms.
+
+> **Note:** The first time that the firmware runs a part of its code, the JIT
+> translates that code. This can cause one crackle, for example on the first
+> note after a patch change.
+
+## Build from the source
+
+### macOS (Apple Silicon)
+
+You need the Xcode command line tools, CMake and Ninja.
+
+1. Fetch the dependencies:
+
+       scripts/fetch-deps.sh
+
+2. Configure and build:
+
+       cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+       cmake --build build
+
+3. Find `Sinowi.app`, `Sinowi.component` and `Sinowi.vst3` in
+   `build/Sinowi_artefacts/Release/`.
+
+To build and install in one step, run `scripts/build-macos.sh`. You can also
+double-click `Build Sinowi.command` in the Finder.
+
+To make the DMG from a Release build, run `scripts/make-dmg.sh`. The DMG goes
+into `dist/`.
+
+### Linux
+
+1. Fetch the dependencies:
+
+       scripts/fetch-deps.sh
+
+2. Configure and build:
+
+       cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+       cmake --build build-release
+
+3. Copy `VST3/Sinowi.vst3` from `build-release/Sinowi_artefacts/Release/` to
+   `~/.vst3/`.
+4. Copy `LV2/Sinowi.lv2` to `~/.lv2/`.
+
+> **Note:** The default configuration is `RelWithDebInfo`. It has debug symbols
+> and makes a standalone app of more than 200 MB. Use `Release` for usual
+> operation.
+
+## Make a release
+
+GitHub Actions builds the DMG on an Apple Silicon runner
+(`.github/workflows/macos-dmg.yml`).
+
+1. Set the new version in `project(sinowi VERSION ...)` in `CMakeLists.txt`.
+2. Write the release notes in `docs/release-notes/v<version>.md`.
+3. Merge the changes into the `sinowi` branch.
+4. Push the tag `v<version>`, for example `v0.1.1`.
+5. Wait for the workflow to finish. The workflow makes a draft release with
+   the DMG.
+6. Examine the draft release. Then publish it.
+
+> **Note:** The workflow stops if the tag and the version in `CMakeLists.txt`
+> are different.
+
+Each push to the `sinowi` branch also makes a DMG. You can download it from
+the workflow run on the **Actions** tab.
+
+## Developer notes
+
+These tools come from Sydrahynth. They operate without the plug-in.
+
+| Tool | Function |
+|---|---|
+| `build/hydraboot` | Boots the firmware. It can play a note, load a bank, send MIDI and write a WAV file. |
+| `build/emurun` | Drives the emulator like a host. It shows the speed and the buffer underruns. With `HYDRA_SOAK=<seconds>`, it does a soak test of the panel. |
+| `plugintest` | Loads the VST3 without a window. It makes sure that a saved state restores the patch. |
+| `build/panelboot` | Boots the panel MCU alone. |
+| `build/waverom` | Writes the wave ROM that the emulator makes from the firmware. |
+| `build/dsptest`, `tools/oracle/` | Compare components with the reference plug-in. |
+| `build/armdis`, `tools/dspdis.py` | Disassemble ARM code and DSP programs. |
+
+The code has these main parts:
+
+- `src/emulator.*` (`hydra::Emulator`) runs the machine on its own threads.
+- `src/front_panel.*` (`hydra::FrontPanel`) sends panel input to the boards
+  and reads the lights.
+- `plugin/` contains the JUCE parts: `HydraProcessor`, `HydraEditor`,
+  `PanelView` and `PatchBrowser`.
+
+The emulator runs at about three times real time. For the hardware
+details, refer to [docs/hardware.md](docs/hardware.md).
+
+Environment variables for speed and diagnosis:
+
+| Variable | Function |
+|---|---|
+| `HYDRA_DSP_THREADS` | Sets the number of DSP threads. The default is 4. |
+| `HYDRA_DSP_JIT=0` | Uses the DSP interpreter, not the JIT. |
+| `HYDRA_ALL_CORES=1` | Lets the threads use the low-power cores. |
+| `HYDRA_PROFILE=1` | Shows the time for each component. |
+| `HYDRA_HOST_PROFILE=1` | Shows the time of the main thread for each task. |
+| `HYDRA_GUEST_PROFILE=1` | Shows the firmware code that runs most. |
+| `HYDRA_SCREEN=file.pgm` | Writes the displays to an image at the end of a run. |
 
 ## License
 
-Sinowi is free software, licensed under the GNU Affero General Public
-License version 3 (SPDX: `AGPL-3.0-only`); see `LICENSE`. It is a modified version
-of Sydrahynth (https://github.com/systemfreund/sydrahynth), under the same licence. It builds on JUCE
-(used here under its AGPLv3 option), Dynarmic and Xbyak, each under its own
-licence.
+Sinowi is free software. The license is the GNU Affero General Public License
+version 3 (SPDX: `AGPL-3.0-only`). Refer to [LICENSE](LICENSE).
 
-The firmware is not part of this project: it is ASM's, and you supply it from
-ASM's firmware pack. Hydrasynth is a trademark of Ashun Sound Machines (ASM);
-this project is not affiliated with or endorsed by ASM.
+Sinowi is a modified version of Sydrahynth, with the same license. Sinowi uses
+JUCE (under its AGPLv3 option), Dynarmic and Xbyak. Each has its own license.
 
-## Plugin
-
-- Firmware: choose the `.dat` file in the plugin window (stored in
-  `~/.config/sinowi/sinowi.settings`), or put it into
-  `~/.local/share/sinowi/`, or set `HYDRA_FIRMWARE`.
-- The emulator runs on its own threads, ahead of the host by the latency chosen
-  in the editor (6, 12, 23 or 46 ms; default 12 ms, and always at least a host
-  block plus about 3 ms); MIDI goes to the instrument's MIDI input, the output
-  is resampled from 44.1 kHz to the host rate. The emulator runs at about three
-  times real time. What can still make it crackle, once, is firmware code running
-  for the first time (its translation by the JIT takes a  few milliseconds), e.g.
-  the first note after a patch was sent.
-- Host parameters: the instrument's 111 MIDI CCs and an output gain.
-- MIDI CCs: see [docs/MIDI-CC.md](docs/MIDI-CC.md) for the full CC chart, the CCs
-  and keys that hold SHIFT (CC 4, Shift) and RANDOM (CC 2, R), and how the
-  arpeggiator CCs are scaled.
-- The plugin state holds those parameters and the instrument's flash user
-  area (settings and banks), so stored patches survive saving a project.
-- Panel view: the emulated displays and lights are captured every 10 ms of
-  emulated time and drawn at 60 Hz; only what changed is repainted. SHIFT
-  latches on a click and applies to the next button, or is released by another
-  click; the computer's Shift key, while the mouse is over the panel, holds SHIFT,
-  and the R key holds RANDOM.
-- Patches: the editor's patch browser (shown or hidden with "Patches" in the
-  top bar; the window grows or shrinks by its width) lists the eight banks (A-H, 128 slots
-  each) as the instrument stores them, marks the current patch and follows
-  changes made on the panel; clicking a slot selects it (bank select LSB and a
-  program change on the MIDI input; reception is switched on for a fresh
-  instrument). "Load bank..." sends a `.hydra` bank (or a `.patch`) into the
-  shown bank. The patches live in the instrument's flash, which the plugin state
-  saves and restores, as does the standalone app after quitting. The firmware
-  file holds no factory patches; get the banks from ASM as `.hydra` files. Or
-  send a bank or patch as SysEx (e.g. from a librarian). Slots holding no patch
-  show and play as Init in every bank (the firmware does this for F-H; Sinowi
-  for A-E).
-- States: "Save state..." and "Load state..." in the top bar write and read the
-  whole instrument (all eight banks, the system settings and the CC
-  parameters) as a file, in the standalone app and in the plugin alike. The
-  format is the one the standalone app's "Save current state" uses, so a state
-  saved in the standalone app loads into a plugin in a DAW, and the reverse.
-- The editor shows the instrument's front panel, driven by the emulated
-  hardware: the five displays, button LEDs, encoder rings and pad colours.
-  Click buttons and pads; drag or scroll encoders, the data encoder and knobs
-  (the volume knob is the plugin's output gain).
-
-Code: `src/emulator.*` (`hydra::Emulator`) runs a `hydra::Machine` on its own
-threads (audio ring, MIDI queue, panel input and capture, patch upload, flash
-capture for the state); `src/front_panel.*` (`hydra::FrontPanel`) turns panel
-input into what the boards read and reads the lights back; `plugin/` holds the
-JUCE side: `HydraProcessor` (parameters, state, resampling), `HydraEditor`
-(status bar), `PanelView` (the front panel, SHIFT handling) and `PatchBrowser`.
-
-`build/emurun firmware.dat out.wav [bank.hydra [seconds]]` drives the same
-emulator like a host (real-time pulls, a note, a state restore) and reports
-throughput and buffer underruns (`HYDRA_TARGET_FILL` and `HYDRA_BLOCK` set the
-buffering and pull size); `build/plugintest_artefacts/*/plugintest
-<plugin.vst3> <bank.hydra> <prefix>` loads the built VST3 headless at 48 kHz
-and checks that a saved state restores the stored patch (`HYDRA_HOST_BLOCK` sets
-its block size).
-`HYDRA_SOAK=<seconds>` turns emurun into a panel soak test instead: it runs that
-long (unpaced; `HYDRA_SOAK_PACED=1` at real-time pace; `HYDRA_SOAK_HOLD=1` holds
-a note), turns an encoder every 5 s, plays notes, and reports panel captures,
-display redraws, link frames by type and lost link bytes per 10 s (this found
-the panel freeze after 10 min 40 s and the display's frame budget).
-
-## Status
-
-The main ARM firmware boots to its steady-state main loop.
-
-    build/hydraboot Hydrasynth_Desktop_Firmware_2.2.0.dat [cpu ticks] [--note] [--wav file] [--bank file.hydra [--bank-first i] [--bank-slot s]] [--program n] [--midi "hex bytes"] [--setting page.entry=value]
-
-The firmware boots to its main loop with the main DSP block running for real
-(8 cores of the custom DSP, verified against the reference), the wave ROM
-generated from the firmware, tone generator voices, NOR/SPI flash, ADC, UARTs,
-MIDI and the panel MCU (STM32, with its own firmware) linked over SPI. Patches can be uploaded over SysEx (`--bank`), and with a
-patch loaded a MIDI note produces a voice at the right pitch at the DSP output
-(ports 64/65).
-
-Patches go to any slot of bank A and, with `--setting 5.7=1` (PgmChgRX on), are
-selected by program change (`--program`).
-
-Both effects DSPs run, so the stereo output carries the patch's effects
-(`--wav file` writes it as a 24-bit WAV).
-
-Speed: with `HYDRA_DSP_ASYNC=1 HYDRA_DSP_THREADS=4` (DSP side and effects on their
-own threads, DSP cores on four, as in the plugin) the emulator runs at about
-3.2 x real time on a Ryzen 7 5800X (`emurun` measures it, with the buffer target raised for the measurement: at the default 512 frames its 5 ms pulls would cap the reading at ~2.3 x). The limit is the
-main thread (main CPU and panel MCU); the DSP thread is about a quarter busy;
-`HYDRA_HOST_PROFILE=1` breaks the main thread's time down (JIT, panel, link,
-device accesses, JIT exits, interrupts, exception handling), `HYDRA_BLOCK_PROFILE=1`
-and `HYDRA_PANEL_BLOCK_PROFILE=1` give exact instruction profiles of the two
-firmwares by translated block (slow).
-What makes it fast: RAM accessed directly by the JIT (page table), count-down
-delay loops in the firmware fast-forwarded (they take over 90% of the main CPU's
-time at times), the CPU sleeping while it polls a running ADC conversion
-(otherwise about 40% of its time) with conversions taking 20 us so that the
-firmware's free-running main loop, which rebuilds the panel's LED and screen
-frames every iteration, runs at a hardware-like pace rather than as fast as the
-host allows, the panel MCU sleeping while it polls a DMA flag or SysTick and
-stopping exactly when it has read a byte from the main CPU (instead of running
-in 50-cycle steps), the panel lagging up to 50 us between interactions so that
-it runs in longer stretches, the DSP cores compiled to x86-64
-(`src/dsp_jit.*`, bit-exact with the interpreter; `HYDRA_DSP_JIT=0` switches it
-off) and run in parallel, and the DSP side overlapped with the CPU.
-The DSP cores sync every sample; rather than wait for a thread that has no
-CPU at the moment (more threads than free cores, as in a busy DAW), the others
-claim and run its DSP cores for that sample. So four threads are the fastest or
-close to it on any machine (2.4 x real time on four cores, 1.4 x on two, where
-a fixed split ran at 0.17 x and 0.10 x). `HYDRA_DSP_THREADS` sets the count.
-For the same reason the emulator's threads stay off cores with less than half
-the capacity of the fastest (the low-power E-cores of Intel's Core Ultra chips):
-one thread there held up every sample, with underruns on a Core Ultra 5 235H.
-`HYDRA_ALL_CORES=1` lets them use every core.
-`HYDRA_PROFILE=1` prints
-the time per component; `HYDRA_SAMPLE=file` samples the main thread (all threads
-with `HYDRA_SAMPLE_ALL=1`) for `tools/symbolize_samples.py`;
-`HYDRA_GUEST_PROFILE=1` lists the firmware's hottest code; `build/armdis image
-start end` disassembles it.
-
-`--panel "b45 d2 e0:3 w500 s/tmp/screen.pgm"` operates the front panel after
-boot (press button 45, turn the data encoder 2 detents and encoder 1 three, wait,
-write the displays as an image); `HYDRA_SCREEN=file.pgm` writes the displays at
-the end of a run.
-
-Other tools: `panelboot` boots the panel MCU alone, `waverom` writes the generated wave ROM, `dsptest` and
-`tools/oracle/` compare components with the reference plugin, `tools/dspdis.py`
-disassembles DSP programs.
+The firmware is not part of this project. It is the property of ASM.
+Hydrasynth is a trademark of Ashun Sound Machines (ASM). This project is not
+related to ASM, and ASM does not endorse it.

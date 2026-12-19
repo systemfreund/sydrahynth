@@ -1,5 +1,10 @@
 # Hardware notes
 
+> **Note:** This file comes from Sydrahynth. It is reference data for the
+> emulator: the firmware format, the address map, the clocks and the devices.
+> The Sinowi fork did not change the emulated hardware. For the Sinowi
+> changes, refer to [CHANGES-APPLE-SILICON.md](../CHANGES-APPLE-SILICON.md).
+
 ## Firmware pack (`.dat`, "A5Pack")
 
     0x00  "A5Pack\0"

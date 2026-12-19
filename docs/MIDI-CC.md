@@ -1,84 +1,99 @@
 # MIDI CC reference
 
-Sinowi responds to MIDI Control Change (CC) messages the way the Hydrasynth
-does: the firmware's own CC chart (from the Hydrasynth owner's manual,
-firmware 2.2.0) controls the synth's parameters. Sinowi adds two CCs of its
-own for panel buttons, and adapts a few others so they work with an ordinary
-0-127 controller knob.
+Sinowi uses the MIDI Control Change (CC) chart of the Hydrasynth. The chart
+comes from the Hydrasynth owner's manual (firmware 2.2.0). The firmware
+controls the synth parameters with these CCs.
+
+Sinowi changes the chart in three ways:
+
+- Two free CCs hold the panel buttons SHIFT and RANDOM.
+- The arpeggiator CCs use the full range 0 to 127.
+- The panel knobs and switches follow some CCs.
 
 ## Before you start
 
-- **Param RX must be set to CC.** On the panel: SYSTEM, then DOWN to page 6
-  (MIDI), and turn the encoder under *Param RX* to *CC*. New Sinowi instances
-  start with CC; instruments made earlier, like the real Hydrasynth, start
-  with Param RX off.
-- **MIDI channel:** the synth listens on the channel set as *MIDI RX* on
-  System page 4 (default: Omni, all channels). Sinowi's own CCs (SHIFT and
-  RANDOM) work on any channel.
-- In a DAW, the plugin's automatable parameters are the same CCs, named after
-  the parameter with its CC number, e.g. *Filter 1 Cutoff (CC 74)*.
+- **Set Param RX to CC.** On the panel, push SYSTEM. Push DOWN to page 6
+  (MIDI). Turn the encoder below *Param RX* to *CC*.
+
+  > **Note:** A new Sinowi instrument starts with Param RX set to CC. An
+  > instrument that you made before this change starts with Param RX off,
+  > the same as the real Hydrasynth.
+
+- **MIDI channel.** The synth receives on the channel in *MIDI RX* on system
+  page 4. The default is Omni (all channels). The Sinowi CCs (SHIFT and
+  RANDOM) operate on all channels.
+- **DAW parameters.** The automation parameters of the plug-in are the same
+  CCs. Each name contains the parameter and the CC number, for example
+  *Filter 1 Cutoff (CC 74)*.
 
 ## Panel buttons (Sinowi only)
 
-Sinowi uses the only two CC numbers the Hydrasynth's chart leaves free for
-two panel buttons. Set your controller's buttons to **momentary** (127 when
-pressed, 0 when released): the button is held while the value is 64 or more.
-These CCs go to Sinowi only, not to the synth (so a patch using CC 2 or 4 as a
-mod matrix source does not receive them).
+The Hydrasynth chart does not use CC 2 and CC 4. Sinowi uses these two CCs
+for two panel buttons.
 
 | CC | Panel button | Computer key |
 |---|---|---|
 | 2 | RANDOM | R |
 | 4 | SHIFT | Shift |
 
-The computer keys work while the mouse pointer is over the Sinowi panel (so
-typing elsewhere does not press them); R is ignored while Command, Control or
-Option is held. A button stays held while any of the mouse, its key or its CC
-holds it, and the panel shows it pressed.
+- Set the buttons of your controller to **momentary**: 127 when you push the
+  button, 0 when you release it.
+- Sinowi holds the panel button while the CC value is 64 or more.
+- Sinowi does not send these CCs to the synth. Thus a patch that uses CC 2 or
+  CC 4 as a mod matrix source does not receive them.
+- The computer keys operate only while the mouse pointer is on the panel.
+  Thus the keys do not operate when you type in other windows.
+- Sinowi ignores the R key while you hold Command, Control or Option.
+- The mouse, the computer key and the CC can hold a button at the same time.
+  The button stays held while one of them holds it. The panel shows the
+  button as pushed.
 
-## Arpeggiator CCs: scaled to a full knob turn
+## Arpeggiator CCs: full range
 
-The firmware reads these CCs as the parameter's own value (a list position or
-a percentage) and ignores out-of-range values, so most of a normal knob's
-0-127 travel would do nothing. Sinowi spreads 0-127 over the range the firmware
-accepts:
+The firmware reads these CCs as the value of the parameter, for example a
+list position or a percentage. The firmware ignores values out of range.
+Thus a usual knob would change the parameter only on a small part of its
+travel. Sinowi scales the range 0 to 127 to the range that the firmware
+accepts.
 
-| CC | Parameter | A full 0-127 turn covers |
+| CC | Parameter | Range for 0 to 127 |
 |---|---|---|
-| 106 | ARP Division | 0-11: 1/1, 1/2, 1/4, 1/8, 1/16, 1/32, then 1/1T ... 1/32T |
-| 107 | ARP Gate | 5-100 % |
-| 108 | ARP Mode | 0-7: Up, Down, Up/Dn, Up&Dn, Order, Random, Chord, Phrase |
-| 109 | ARP Ratchet | 0-32 |
-| 110 | ARP Chance | 0-100 % |
-| 120 | ARP Octave | 1-4 |
-| 122 | ARP Length | 0-32 (0 = Default) |
+| 106 | ARP Division | 0 to 11: 1/1, 1/2, 1/4, 1/8, 1/16, 1/32, then 1/1T to 1/32T |
+| 107 | ARP Gate | 5 % to 100 % |
+| 108 | ARP Mode | 0 to 7: Up, Down, Up/Dn, Up&Dn, Order, Random, Chord, Phrase |
+| 109 | ARP Ratchet | 0 to 32 |
+| 110 | ARP Chance | 0 % to 100 % |
+| 120 | ARP Octave | 1 to 4 |
+| 122 | ARP Length | 0 to 32 (0 = Default) |
 
-## The panel follows these CCs
+## Panel controls that follow the CCs
 
-The filter knobs and arpeggiator switches on Sinowi's panel turn to match
-incoming CCs (only the drawing moves; the synth sees the CC):
+The filter knobs and the arpeggiator switches on the panel turn when Sinowi
+receives these CCs. Only the image on the panel moves. The synth receives
+the CC.
 
-- Filter 1 selected: CC 74 Cutoff, CC 71 Resonance, CC 50 Drive
-- Filter 2 selected: CC 55 Cutoff, CC 56 Resonance (Morph has no CC)
-- Arpeggiator: CC 108 Mode, CC 120 Octave, CC 106 Division (the switch has
-  only 1/4, 1/8, 1/16 and 1/32; other divisions change the sound but not the
-  switch)
+- Filter 1 selected: CC 74 Cutoff, CC 71 Resonance, CC 50 Drive.
+- Filter 2 selected: CC 55 Cutoff, CC 56 Resonance. Morph has no CC.
+- Arpeggiator: CC 108 Mode, CC 120 Octave, CC 106 Division.
+
+> **Note:** The Division switch has only the positions 1/4, 1/8, 1/16 and
+> 1/32. Other divisions change the sound, but the switch does not move.
 
 ## All 128 CC numbers
 
-"Module" and "Parameter" are as in the Hydrasynth owner's manual (firmware
-2.2.0). Any CC can also be chosen as a modulation source in a patch's mod
-matrix (*MIDI CC 000-127*).
+The names in the columns "Module" and "Parameter" come from the Hydrasynth
+owner's manual (firmware 2.2.0). You can also use each CC as a modulation
+source in the mod matrix of a patch (*MIDI CC 000-127*).
 
 | CC | Module | Parameter | Notes |
 |---|---|---|---|
 | 0 | System | Bank select MSB |  |
 | 1 | System | Modulation wheel |  |
-| 2 | **Sinowi** | **RANDOM button** | Held while the value is 64 or more. Not passed to the synth. |
+| 2 | **Sinowi** | **RANDOM button** | Holds the button while the value is 64 or more. Sinowi does not send this CC to the synth. |
 | 3 | Mixer | Noise Vol |  |
-| 4 | **Sinowi** | **SHIFT button** | Held while the value is 64 or more. Not passed to the synth. |
+| 4 | **Sinowi** | **SHIFT button** | Holds the button while the value is 64 or more. Sinowi does not send this CC to the synth. |
 | 5 | Voice | GlidTime |  |
-| 6 | — | (not used) | Data Entry MSB: part of the NRPN messages the Hydrasynth uses |
+| 6 | — | (Not used) | Data Entry MSB. The Hydrasynth uses it in NRPN messages. |
 | 7 | System | Master Volume |  |
 | 8 | Mixer | Noise Pan |  |
 | 9 | Mixer | Ring Mod Vol |  |
@@ -110,7 +125,7 @@ matrix (*MIDI CC 000-127*).
 | 35 | Mutator 2 | Mutator2 Dry/Wet |  |
 | 36 | Mutator 3 | Mutator3 Ratio |  |
 | 37 | Mutator 3 | Mutator3 Depth |  |
-| 38 | — | (not used) | Data Entry LSB: part of NRPN messages |
+| 38 | — | (Not used) | Data Entry LSB. Part of NRPN messages. |
 | 39 | Mutator 3 | Mutator3 Dry/Wet |  |
 | 40 | Mutator 4 | Mutator4 Ratio |  |
 | 41 | Mutator 4 | Mutator4 Depth |  |
@@ -122,13 +137,13 @@ matrix (*MIDI CC 000-127*).
 | 47 | Mixer | OSC2 Pan |  |
 | 48 | Mixer | OSC3 Vol |  |
 | 49 | Mixer | OSC3 Pan |  |
-| 50 | Filter 1 | Filter1 Drive | Moves the panel's DRIVE / MORPH knob (Filter 1 selected) |
+| 50 | Filter 1 | Filter1 Drive | Turns the panel DRIVE / MORPH knob (Filter 1 selected) |
 | 51 | Filter 1 | Filter1 Keytrack |  |
 | 52 | Filter 1 | Filter1 LFO1amt |  |
 | 53 | Filter 1 | Filter1 Vel Env |  |
 | 54 | Filter 1 | Filter1 ENV1amt |  |
-| 55 | Filter 2 | Flt2 Cutoff | Moves the panel's CUTOFF knob (Filter 2 selected) |
-| 56 | Filter 2 | Flt2 Res | Moves the panel's RESONANCE knob (Filter 2 selected) |
+| 55 | Filter 2 | Flt2 Cutoff | Turns the panel CUTOFF knob (Filter 2 selected) |
+| 56 | Filter 2 | Flt2 Res | Turns the panel RESONANCE knob (Filter 2 selected) |
 | 57 | Filter 2 | Flt2 Type |  |
 | 58 | Filter 2 | Filter2 Keytrack |  |
 | 59 | Filter 2 | Filter2 LFO1amt |  |
@@ -143,10 +158,10 @@ matrix (*MIDI CC 000-127*).
 | 68 | Post-fx | POST-FX Param1 |  |
 | 69 | Post-fx | POST-FX Param2 |  |
 | 70 | LFO 1 | LFO1 Gain |  |
-| 71 | Filter 1 | Filter1 Res | Moves the panel's RESONANCE knob (Filter 1 selected) |
+| 71 | Filter 1 | Filter1 Res | Turns the panel RESONANCE knob (Filter 1 selected) |
 | 72 | LFO 1 | LFO1 Rate |  |
 | 73 | LFO 2 | LFO2 Rate |  |
-| 74 | Filter 1 | Filter1 Cutoff | Moves the panel's CUTOFF knob (Filter 1 selected) |
+| 74 | Filter 1 | Filter1 Cutoff | Turns the panel CUTOFF knob (Filter 1 selected) |
 | 75 | LFO 3 | LFO3 Gain |  |
 | 76 | LFO 3 | LFO3 Rate |  |
 | 77 | LFO 4 | LFO4 Gain |  |
@@ -170,19 +185,19 @@ matrix (*MIDI CC 000-127*).
 | 95 | Voice | Detune |  |
 | 96 | ENV 3 | ENV3 Sustain |  |
 | 97 | ENV 3 | ENV3 Release |  |
-| 98 | — | (not used) | NRPN LSB: part of NRPN messages |
-| 99 | — | (not used) | NRPN MSB: part of NRPN messages |
-| 100 | — | (not used) | RPN LSB (MIDI standard) |
-| 101 | — | (not used) | RPN MSB (MIDI standard) |
+| 98 | — | (Not used) | NRPN LSB. Part of NRPN messages. |
+| 99 | — | (Not used) | NRPN MSB. Part of NRPN messages. |
+| 100 | — | (Not used) | RPN LSB (MIDI standard) |
+| 101 | — | (Not used) | RPN MSB (MIDI standard) |
 | 102 | ENV 5 | ENV5 Attack |  |
 | 103 | ENV 5 | ENV5 Decay |  |
 | 104 | ENV 5 | ENV5 Sustain |  |
 | 105 | ENV 5 | ENV5 Release |  |
-| 106 | ARP | ARP Division | Sinowi scales 0-127 onto 0-11: 1/1, 1/2, 1/4, 1/8, 1/16, 1/32, then 1/1T ... 1/32T; Moves the panel's DIVISION switch (1/4-1/32 only) |
-| 107 | ARP | ARP Gate | Sinowi scales 0-127 onto 5-100 % |
-| 108 | ARP | ARP Mode | Sinowi scales 0-127 onto 0-7: Up, Down, Up/Dn, Up&Dn, Order, Random, Chord, Phrase; Moves the panel's MODE switch |
-| 109 | ARP | ARP Ratchet | Sinowi scales 0-127 onto 0-32 |
-| 110 | ARP | ARP Chance | Sinowi scales 0-127 onto 0-100 % |
+| 106 | ARP | ARP Division | Sinowi scales 0 to 127. Range: 0 to 11: 1/1, 1/2, 1/4, 1/8, 1/16, 1/32, then 1/1T to 1/32T. Turns the panel DIVISION switch (1/4 to 1/32 only) |
+| 107 | ARP | ARP Gate | Sinowi scales 0 to 127. Range: 5 to 100 % |
+| 108 | ARP | ARP Mode | Sinowi scales 0 to 127. Range: 0 to 7: Up, Down, Up/Dn, Up&Dn, Order, Random, Chord, Phrase. Turns the panel MODE switch |
+| 109 | ARP | ARP Ratchet | Sinowi scales 0 to 127. Range: 0 to 32 |
+| 110 | ARP | ARP Chance | Sinowi scales 0 to 127. Range: 0 to 100 % |
 | 111 | OSC 1 | OSC1 Cent |  |
 | 112 | OSC 2 | OSC2 Cent |  |
 | 113 | OSC 3 | OSC3 Cent |  |
@@ -192,14 +207,14 @@ matrix (*MIDI CC 000-127*).
 | 117 | Voice | StWidth |  |
 | 118 | Mixer | OSC1 FRate |  |
 | 119 | Mixer | OSC2 FRate |  |
-| 120 | ARP | ARP Octave | Sinowi scales 0-127 onto 1-4; Moves the panel's OCTAVE switch |
-| 121 | — | (not used) | Reset All Controllers (MIDI channel-mode message) |
-| 122 | ARP | ARP Length | Sinowi scales 0-127 onto 0-32 (0 = Default) |
+| 120 | ARP | ARP Octave | Sinowi scales 0 to 127. Range: 1 to 4. Turns the panel OCTAVE switch |
+| 121 | — | (Not used) | Reset All Controllers (MIDI channel-mode message) |
+| 122 | ARP | ARP Length | Sinowi scales 0 to 127. Range: 0 to 32 (0 = Default) |
 | 123 | System | All notes off |  |
 | 124 | ENV 4 | ENV4 Release |  |
 | 125 | ENV 4 | ENV4 Sustain |  |
-| 126 | — | (not used) | Mono Mode On (MIDI channel-mode message) |
-| 127 | — | (not used) | Poly Mode On (MIDI channel-mode message) |
+| 126 | — | (Not used) | Mono Mode On (MIDI channel-mode message) |
+| 127 | — | (Not used) | Poly Mode On (MIDI channel-mode message) |
 
-Hydrasynth is a trademark of Ashun Sound Machines (ASM). The CC chart is the
-Hydrasynth's, from ASM's owner's manual; Sinowi is not affiliated with ASM.
+Hydrasynth is a trademark of Ashun Sound Machines (ASM). The CC chart comes
+from the ASM owner's manual of the Hydrasynth. Sinowi is not related to ASM.
